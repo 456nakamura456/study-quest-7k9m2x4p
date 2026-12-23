@@ -131,6 +131,8 @@ export function createDefaultState() {
       {
         id: uid("pln"),
         date: today,
+        startTime: "17:00",
+        endTime: "17:10",
         slot: "放課後",
         subjectId: "english",
         title: "英単語を10個チェック（まずは5分から）",

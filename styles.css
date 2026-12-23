@@ -1512,18 +1512,19 @@ button {
 .week-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .day-column {
   background: var(--surface-subtle);
   border: 1px solid var(--border-soft);
   border-radius: 14px;
-  padding: 10px 8px;
+  padding: 9px 6px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   min-height: 240px;
+  min-width: 0;
 }
 
 .day-column.is-today {
@@ -1574,18 +1575,21 @@ button {
   flex-direction: column;
   gap: 7px;
   flex: 1;
+  min-width: 0;
 }
 
 .plan-block {
   background: #FFFFFF;
   border: 1px solid var(--border-soft);
   border-radius: 10px;
-  padding: 8px;
-  font-size: 0.78rem;
+  padding: 7px 6px;
+  font-size: 0.76rem;
   box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .plan-block.done {
@@ -1604,13 +1608,18 @@ button {
   font-weight: 700;
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .plan-block-mins {
   font-family: var(--font-num);
   font-weight: 700;
   color: var(--ink-muted);
-  font-size: 0.73rem;
+  font-size: 0.7rem;
+  flex-shrink: 0;
 }
 
 .plan-block-title {
@@ -1624,15 +1633,44 @@ button {
 }
 
 .plan-block-slot {
-  font-size: 0.69rem;
-  color: var(--ink-muted);
+  font-family: var(--font-num), var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--emerald-700);
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.time-preset-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.time-preset-chip {
+  border: 1px solid var(--border-soft);
+  background: var(--surface-subtle);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  font-family: var(--font-num), var(--font-body);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.time-preset-chip:hover {
+  background: var(--surface-tint-green);
+  color: var(--emerald-700);
+  border-color: var(--emerald-200);
 }
 
 .plan-block-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 3px;
   margin-top: 3px;
 }
 
@@ -1640,8 +1678,9 @@ button {
   border: none;
   background: var(--surface-subtle);
   border-radius: 6px;
-  padding: 3px 6px;
-  font-size: 0.7rem;
+  padding: 2px 5px;
+  font-size: 0.67rem;
+  line-height: 1.35;
   font-weight: 700;
   color: var(--ink-secondary);
   white-space: nowrap;

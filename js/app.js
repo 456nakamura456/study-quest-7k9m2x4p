@@ -519,7 +519,7 @@ function renderHome() {
   });
 
   // Today's Plan Blocks
-  const todayPlans = state.weeklyPlans.filter((p) => p.date === today);
+  const todayPlans = sortPlansByTime(state.weeklyPlans.filter((p) => p.date === today));
   const todayPlanEl = $("#home-today-plan");
   if (todayPlans.length === 0) {
     todayPlanEl.innerHTML = `
@@ -535,10 +535,10 @@ function renderHome() {
         return `
           <div class="plan-mini-item ${p.done ? "done" : ""}">
             <div style="min-width:0;">
-              <div style="font-weight:700;font-size:0.86rem;display:flex;align-items:center;">
+              <div style="font-weight:700;font-size:0.86rem;display:flex;align-items:center;flex-wrap:wrap;gap:2px;">
                 <span class="subject-dot" style="background:${subj.color}"></span>
                 <span>${esc(subj.name)}</span>
-                <span style="font-size:0.74rem;color:var(--ink-muted);margin-left:6px;">${esc(p.slot)}・${p.minutes}分</span>
+                <span style="font-size:0.74rem;color:var(--emerald-700);font-family:var(--font-num),var(--font-body);margin-left:6px;">🕒 ${esc(formatPlanTimeLabel(p))}（${p.minutes}分）</span>
               </div>
               <div style="font-size:0.82rem;color:var(--ink-secondary);margin-top:2px;">${esc(p.title)}</div>
             </div>
@@ -1081,7 +1081,7 @@ function renderPlanView() {
     const dKey = addDays(monKey, i);
     const dt = parseDateKey(dKey);
     const isToday = dKey === today;
-    const blocks = state.weeklyPlans.filter((p) => p.date === dKey);
+    const blocks = sortPlansByTime(state.weeklyPlans.filter((p) => p.date === dKey));
     const dayMins = blocks.reduce((s, b) => s + Number(b.minutes || 0), 0);
     const dayDoneMins = blocks.filter((b) => b.done).reduce((s, b) => s + Number(b.minutes || 0), 0);
     totalPlanned += dayMins;
@@ -1095,6 +1095,7 @@ function renderPlanView() {
               const subj = getSubject(b.subjectId);
               return `
                 <div class="plan-block ${b.done ? "done" : ""}">
+                  <div class="plan-block-slot">🕒 ${esc(formatPlanTimeLabel(b))}</div>
                   <div class="plan-block-top">
                     <span class="plan-block-subject">
                       <span class="subject-dot" style="background:${subj.color}"></span>${esc(subj.name)}
@@ -1102,10 +1103,10 @@ function renderPlanView() {
                     <span class="plan-block-mins">${b.minutes}分</span>
                   </div>
                   <div class="plan-block-title">${esc(b.title)}</div>
-                  <div class="plan-block-slot">🕒 ${esc(b.slot)}</div>
                   <div class="plan-block-actions">
                     <button type="button" class="mini-action-btn" data-toggle-plan="${esc(b.id)}">${b.done ? "✓済" : "完了"}</button>
                     <div style="display:flex;gap:3px;">
+                      <button type="button" class="mini-action-btn" data-edit-plan="${esc(b.id)}" title="時間・内容を編集">✎</button>
                       ${!b.done ? `<button type="button" class="mini-action-btn" data-launch-plan="${esc(b.id)}" title="タイマーで開始">⏱️</button>` : ""}
                       <button type="button" class="mini-action-btn" data-del-plan="${esc(b.id)}" title="削除">✕</button>
                     </div>
@@ -1135,6 +1136,10 @@ function renderPlanView() {
   $$("[data-add-day]", weekGrid).forEach((btn) =>
     btn.addEventListener("click", () => openPlanModal(btn.dataset.addDay))
   );
+  $$("[data-edit-plan]", weekGrid).forEach((btn) => {
+    const target = state.weeklyPlans.find((p) => p.id === btn.dataset.editPlan);
+    btn.addEventListener("click", () => openPlanModal(target?.date || toDateKey(), btn.dataset.editPlan));
+  });
   $$("[data-toggle-plan]", weekGrid).forEach((btn) =>
     btn.addEventListener("click", () => togglePlanDone(btn.dataset.togglePlan))
   );
@@ -1157,6 +1162,47 @@ function renderPlanView() {
     planMissionList.innerHTML = state.dailyMissions.map((m) => renderMissionItemHTML(m, today, true)).join("");
     bindMissionListEvents(planMissionList);
   }
+}
+
+function timeToMinutes(timeStr) {
+  if (!timeStr || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
+  const [h, m] = timeStr.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function minutesToTime(totalMins) {
+  const clamped = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+  const h = String(Math.floor(clamped / 60)).padStart(2, "0");
+  const m = String(clamped % 60).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+function deriveSlotFromTime(startTime) {
+  const mins = timeToMinutes(startTime);
+  if (mins === null) return "時間指定なし";
+  if (mins < 11 * 60) return "朝";
+  if (mins < 15 * 60) return "昼";
+  if (mins < 19 * 60) return "放課後";
+  return "夜";
+}
+
+function formatPlanTimeLabel(plan) {
+  if (plan.startTime) {
+    const end = plan.endTime || minutesToTime(timeToMinutes(plan.startTime) + (Number(plan.minutes) || 15));
+    return `${plan.startTime}–${end}`;
+  }
+  return plan.slot || "時間指定なし";
+}
+
+function sortPlansByTime(plans) {
+  return [...plans].sort((a, b) => {
+    const am = timeToMinutes(a.startTime);
+    const bm = timeToMinutes(b.startTime);
+    if (am !== null && bm !== null) return am - bm;
+    if (am !== null) return -1;
+    if (bm !== null) return 1;
+    return 0;
+  });
 }
 
 function togglePlanDone(planId) {
@@ -1183,67 +1229,146 @@ function launchPlanInTimer(planId) {
   showToast(`「${pl.title}」をタイマーにセットしたよ！スタートを押そう！`, "success");
 }
 
-function openPlanModal(defaultDate) {
+function openPlanModal(defaultDate, editPlanId = null) {
+  const existing = editPlanId ? state.weeklyPlans.find((p) => p.id === editPlanId) : null;
+  const initDate = existing?.date || defaultDate || toDateKey();
+  const initMinutes = existing?.minutes || 25;
+  const initStart = existing ? (existing.startTime || "") : "17:00";
+  const initEnd = existing
+    ? (existing.endTime || (existing.startTime ? minutesToTime(timeToMinutes(existing.startTime) + initMinutes) : ""))
+    : minutesToTime(timeToMinutes("17:00") + initMinutes);
+
   const subjectOptions = state.subjects
     .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`)
     .join("");
+
   openModal(
-    "📅 勉強予定ブロックを追加",
+    existing ? "✏️ 勉強予定ブロックを編集" : "📅 勉強予定ブロックを追加",
     `
     <form id="plan-add-form" class="stack-md">
       <div class="form-row-2">
         <div class="form-group">
           <label for="pl-date" class="form-label">日付</label>
-          <input id="pl-date" type="date" class="input-field" value="${esc(defaultDate || toDateKey())}" required />
-        </div>
-        <div class="form-group">
-          <label for="pl-slot" class="form-label">時間帯</label>
-          <select id="pl-slot" class="select-field">
-            <option value="朝">🌅 朝</option>
-            <option value="放課後" selected>🏫 放課後</option>
-            <option value="夜">🌙 夜</option>
-            <option value="すきま時間">⚡ すきま時間</option>
-          </select>
-        </div>
-      </div>
-      <div class="form-row-2">
-        <div class="form-group">
-          <label for="pl-subject" class="form-label">科目</label>
-          <select id="pl-subject" class="select-field">${subjectOptions}</select>
+          <input id="pl-date" type="date" class="input-field" value="${esc(initDate)}" required />
         </div>
         <div class="form-group">
           <label for="pl-minutes" class="form-label">予定分数（小さくてもOK！）</label>
-          <input id="pl-minutes" type="number" class="input-field" min="2" max="180" value="15" required />
+          <div class="input-unit-wrap">
+            <input id="pl-minutes" type="number" class="input-field" min="2" max="240" value="${initMinutes}" required />
+            <span class="input-unit">分</span>
+          </div>
         </div>
       </div>
       <div class="form-group">
+        <span class="form-label">時間指定（開始・終了時刻は分数と自動連動）</span>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="pl-start-time" class="form-label" style="font-size:0.75rem;color:var(--ink-muted);">開始時刻</label>
+            <input id="pl-start-time" type="time" class="input-field" value="${esc(initStart)}" />
+          </div>
+          <div class="form-group">
+            <label for="pl-end-time" class="form-label" style="font-size:0.75rem;color:var(--ink-muted);">終了時刻</label>
+            <input id="pl-end-time" type="time" class="input-field" value="${esc(initEnd)}" />
+          </div>
+        </div>
+        <div class="time-preset-row" style="margin-top:6px;">
+          <button type="button" class="time-preset-chip" data-time-preset="07:00">🌅 07:00 朝</button>
+          <button type="button" class="time-preset-chip" data-time-preset="16:30">🏫 16:30 放課後</button>
+          <button type="button" class="time-preset-chip" data-time-preset="19:00">🌆 19:00 夕方</button>
+          <button type="button" class="time-preset-chip" data-time-preset="21:00">🌙 21:00 夜</button>
+          <button type="button" class="time-preset-chip" data-time-preset="">指定なし</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="pl-subject" class="form-label">科目</label>
+        <select id="pl-subject" class="select-field">${subjectOptions}</select>
+      </div>
+      <div class="form-group">
         <label for="pl-title" class="form-label">やること（具体的に書くと行動しやすい！）</label>
-        <input id="pl-title" type="text" class="input-field" placeholder="例：英単語 10個読む / 数学α ワークP.12の2問だけ" maxlength="60" required />
+        <input id="pl-title" type="text" class="input-field" value="${esc(existing?.title || "")}" placeholder="例：英単語 10個読む / 数学α ワークP.12の2問だけ" maxlength="60" required />
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="pl-cancel">キャンセル</button>
-        <button type="submit" class="btn btn-primary">スケジュールに追加</button>
+        <button type="submit" class="btn btn-primary">${existing ? "変更を保存" : "スケジュールに追加"}</button>
       </div>
     </form>
     `,
     (body) => {
+      if (existing) {
+        $("#pl-subject", body).value = existing.subjectId;
+      }
+
+      const startIn = $("#pl-start-time", body);
+      const endIn = $("#pl-end-time", body);
+      const minsIn = $("#pl-minutes", body);
+
+      const syncEndFromStartAndMins = () => {
+        const sm = timeToMinutes(startIn.value);
+        const dur = Math.max(2, Number(minsIn.value) || 15);
+        if (sm !== null) {
+          endIn.value = minutesToTime(sm + dur);
+        } else {
+          endIn.value = "";
+        }
+      };
+
+      startIn.addEventListener("input", syncEndFromStartAndMins);
+      minsIn.addEventListener("input", () => {
+        if (startIn.value) syncEndFromStartAndMins();
+      });
+
+      endIn.addEventListener("input", () => {
+        const sm = timeToMinutes(startIn.value);
+        const em = timeToMinutes(endIn.value);
+        if (sm !== null && em !== null) {
+          const diff = em - sm;
+          if (diff >= 2 && diff <= 240) {
+            minsIn.value = String(diff);
+          }
+        }
+      });
+
+      $$("[data-time-preset]", body).forEach((chip) => {
+        chip.addEventListener("click", () => {
+          startIn.value = chip.dataset.timePreset;
+          syncEndFromStartAndMins();
+        });
+      });
+
       $("#pl-cancel", body).addEventListener("click", closeModal);
       $("#plan-add-form", body).addEventListener("submit", (e) => {
         e.preventDefault();
-        state.weeklyPlans.push({
-          id: uid("pln"),
+        const startTime = startIn.value || "";
+        const minutes = Math.max(2, Math.min(240, Number(minsIn.value) || 15));
+        const endTime = startTime
+          ? (endIn.value || minutesToTime(timeToMinutes(startTime) + minutes))
+          : "";
+        const slot = deriveSlotFromTime(startTime);
+
+        const payload = {
           date: $("#pl-date", body).value,
-          slot: $("#pl-slot", body).value,
+          startTime,
+          endTime,
+          slot,
           subjectId: $("#pl-subject", body).value,
-          minutes: Math.max(2, Number($("#pl-minutes", body).value) || 15),
+          minutes,
           title: $("#pl-title", body).value.trim(),
-          done: false,
-        });
+        };
+
+        if (existing) {
+          Object.assign(existing, payload);
+        } else {
+          state.weeklyPlans.push({
+            id: uid("pln"),
+            ...payload,
+            done: false,
+          });
+        }
         checkAchievements();
         persist();
         closeModal();
         renderAll();
-        showToast("1週間スケジュールに追加しました！", "success");
+        showToast(existing ? "予定を更新しました！" : "1週間スケジュールに追加しました！", "success");
       });
     }
   );
@@ -1254,12 +1379,12 @@ function autoSuggestWeekPlan() {
   const style = state.profile.style || "gentle";
   const mins = style === "gentle" ? 10 : style === "steady" ? 25 : 40;
   const templates = [
-    { offset: 0, slot: "放課後", subjectId: "english", title: "英単語・音読ミニセット" },
-    { offset: 1, slot: "放課後", subjectId: "math_a", title: "数学α ワーク例題2〜3問" },
-    { offset: 2, slot: "夜", subjectId: "sci_1", title: "理科1 重要語句チェック" },
-    { offset: 3, slot: "放課後", subjectId: "math_b", title: "数学β 授業の解き直し" },
-    { offset: 4, slot: "夜", subjectId: "classic_jp", title: "古典・現代文 ノート見直し" },
-    { offset: 5, slot: "朝", subjectId: "social", title: "社会 一問一答チャレンジ" },
+    { offset: 0, startTime: "17:00", subjectId: "english", title: "英単語・音読ミニセット" },
+    { offset: 1, startTime: "17:00", subjectId: "math_a", title: "数学α ワーク例題2〜3問" },
+    { offset: 2, startTime: "20:30", subjectId: "sci_1", title: "理科1 重要語句チェック" },
+    { offset: 3, startTime: "17:00", subjectId: "math_b", title: "数学β 授業の解き直し" },
+    { offset: 4, startTime: "20:30", subjectId: "classic_jp", title: "古典・現代文 ノート見直し" },
+    { offset: 5, startTime: "09:30", subjectId: "social", title: "社会 一問一答チャレンジ" },
   ];
   let added = 0;
   templates.forEach((tpl) => {
@@ -1267,10 +1392,13 @@ function autoSuggestWeekPlan() {
     const hasAny = state.weeklyPlans.some((p) => p.date === dKey);
     if (!hasAny) {
       const validSubj = state.subjects.some((s) => s.id === tpl.subjectId) ? tpl.subjectId : state.subjects[0].id;
+      const endTime = minutesToTime(timeToMinutes(tpl.startTime) + mins);
       state.weeklyPlans.push({
         id: uid("pln"),
         date: dKey,
-        slot: tpl.slot,
+        startTime: tpl.startTime,
+        endTime,
+        slot: deriveSlotFromTime(tpl.startTime),
         subjectId: validSubj,
         title: tpl.title,
         minutes: mins,
