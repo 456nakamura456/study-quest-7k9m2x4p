@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="googlebot" content="noindex, nofollow, noarchive" />
+  <meta name="description" content="高校1年生向け RPG×脳科学 学習計画・実行・定期考査管理アプリ Study Quest" />
+  <meta name="theme-color" content="#1E6B52" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%231E6B52'/%3E%3Cpath d='M18 8L21 15L28 16L23 21L24 28L18 24.5L12 28L13 21L8 16L15 15Z' fill='%23F4C768'/%3E%3C/svg%3E" />
+  <title>STUDY QUEST｜高1の学び冒険手帳</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Optional Class Passcode Gate -->
+  <div id="passcode-gate" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="passcode-title">
+    <div class="modal-card modal-sm">
+      <div class="passcode-emblem" aria-hidden="true">🛡️</div>
+      <h2 id="passcode-title" class="modal-title">ギルドの扉</h2>
+      <p id="passcode-hint" class="modal-subtitle">先生から案内された合言葉を入力してください</p>
+      <form id="passcode-form" class="stack-md">
+        <input id="passcode-input" type="password" class="input-field" placeholder="合言葉を入力" autocomplete="off" required />
+        <p id="passcode-error" class="error-text hidden">合言葉が正しくありません</p>
+        <button type="submit" class="btn btn-primary btn-full">冒険を始める</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- First-Time Onboarding Modal -->
+  <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="modal-card modal-md">
+      <div class="onboarding-header">
+        <span class="tag-soft">ようこそ、新しい冒険へ</span>
+        <h2 id="onboarding-title" class="modal-title">あなたの冒険手帳をつくろう</h2>
+        <p class="modal-subtitle">データはこの端末のブラウザに自動で保存されます（あとからバックアップ・移行もできます）。</p>
+      </div>
+      <form id="onboarding-form" class="stack-md">
+        <div class="form-group">
+          <label for="ob-name" class="form-label">ニックネーム（冒険者名）</label>
+          <input id="ob-name" type="text" class="input-field" placeholder="例：ゆうた / さくら" maxlength="20" required />
+        </div>
+        <div class="form-group">
+          <label for="ob-class" class="form-label">クラス・メモ（任意）</label>
+          <input id="ob-class" type="text" class="input-field" placeholder="例：1年2組" maxlength="20" />
+        </div>
+        <div class="form-group">
+          <span class="form-label">いまの勉強スタイルを選ぼう（あとで変更OK）</span>
+          <div class="style-selector" role="radiogroup" aria-label="勉強スタイル">
+            <label class="style-option">
+              <input type="radio" name="ob-style" value="gentle" checked />
+              <div class="style-option-body">
+                <div class="style-option-top">
+                  <span class="style-icon" aria-hidden="true">🌱</span>
+                  <strong>まずは少しずつモード</strong>
+                </div>
+                <p>勉強が苦手でも大丈夫！1日10〜15分・2分スタートから楽しく習慣化。</p>
+              </div>
+            </label>
+            <label class="style-option">
+              <input type="radio" name="ob-style" value="steady" />
+              <div class="style-option-body">
+                <div class="style-option-top">
+                  <span class="style-icon" aria-hidden="true">📘</span>
+                  <strong>毎日コツコツモード</strong>
+                </div>
+                <p>25分ポモドーロ1〜2セットで、計画どおり進める力をつける。</p>
+              </div>
+            </label>
+            <label class="style-option">
+              <input type="radio" name="ob-style" value="challenge" />
+              <div class="style-option-body">
+                <div class="style-option-top">
+                  <span class="style-icon" aria-hidden="true">🔥</span>
+                  <strong>しっかり挑戦モード</strong>
+                </div>
+                <p>1日60分以上＆定期考査ハイスコアを目指す本気モード。</p>
+              </div>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <span class="form-label">最初の相棒を1体えらぼう！</span>
+          <div id="ob-starter-grid" class="starter-grid"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="ob-skip-btn" class="btn btn-ghost">あとで設定</button>
+          <button type="submit" class="btn btn-primary">この相棒と冒険を始める</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="sidebar-brand">
+        <div class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <rect width="36" height="36" rx="10" fill="#1E6B52"/>
+            <path d="M18 7L27 12V20C27 24.8 23.1 28.6 18 30C12.9 28.6 9 24.8 9 20V12L18 7Z" fill="#FDF3DC" fill-opacity="0.18" stroke="#F4C768" stroke-width="1.8"/>
+            <path d="M18 11.5L20.1 15.8L24.8 16.5L21.4 19.8L22.2 24.5L18 22.3L13.8 24.5L14.6 19.8L11.2 16.5L15.9 15.8L18 11.5Z" fill="#F4C768"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">STUDY QUEST</div>
+          <div class="brand-sub">高1の学び冒険手帳</div>
+        </div>
+      </div>
+
+      <!-- Mini Hero Card in Sidebar -->
+      <div id="sidebar-hero" class="sidebar-hero"></div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="home" id="nav-home">
+          <span class="nav-icon" aria-hidden="true">🏕️</span>
+          <span>冒険ベース</span>
+        </button>
+        <button type="button" class="nav-item" data-view="focus" id="nav-focus">
+          <span class="nav-icon" aria-hidden="true">⏱️</span>
+          <span>集中タイマー</span>
+        </button>
+        <button type="button" class="nav-item" data-view="plan" id="nav-plan">
+          <span class="nav-icon" aria-hidden="true">📅</span>
+          <span>週間計画＆目標</span>
+        </button>
+        <button type="button" class="nav-item" data-view="exams" id="nav-exams">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span>定期考査（年5回）</span>
+        </button>
+        <button type="button" class="nav-item" data-view="collection" id="nav-collection">
+          <span class="nav-icon" aria-hidden="true">✨</span>
+          <span>相棒図鑑＆召喚</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="open-settings-btn" class="btn btn-soft btn-full">
+          <span aria-hidden="true">⚙️</span> 設定・データ保存
+        </button>
+        <div id="save-indicator" class="save-indicator" aria-live="polite">端末に自動保存済み</div>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header class="mobile-header">
+      <div class="mobile-brand">
+        <span class="mobile-logo-badge" aria-hidden="true">⚔️</span>
+        <div>
+          <div class="mobile-brand-title">STUDY QUEST</div>
+          <div id="mobile-hero-meta" class="mobile-hero-meta">Lv.1 見習い冒険者</div>
+        </div>
+      </div>
+      <div class="mobile-header-stats">
+        <span id="mobile-streak-pill" class="stat-pill" title="連続記録">🔥 0日</span>
+        <span id="mobile-coin-pill" class="stat-pill stat-pill-gold" title="スターコイン">🪙 0</span>
+        <button type="button" id="mobile-settings-btn" class="icon-btn" aria-label="設定とデータ保存">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Main Content Viewport -->
+    <main class="main-content" id="main-content">
+      <!-- VIEW 1: HOME -->
+      <section id="view-home" class="view-section active" aria-labelledby="home-heading">
+        <div class="view-header">
+          <div>
+            <h1 id="home-heading" class="page-title">おかえり、<span id="home-user-name">冒険者</span>！</h1>
+            <p id="home-date-label" class="page-subtitle"></p>
+          </div>
+          <div class="header-quick-badges" id="home-header-badges"></div>
+        </div>
+
+        <!-- Hero & Partner Banner -->
+        <div class="hero-stage card-elevated" id="home-hero-stage"></div>
+
+        <!-- 2-Minute Brain Ignition Bar -->
+        <div class="ignition-banner" id="home-ignition-banner">
+          <div class="ignition-copy">
+            <span class="ignition-badge">脳科学・作業興奮スイッチ</span>
+            <h2>やる気は「始めて2分後」に出る！</h2>
+            <p>勉強がしんどい日は、まず2分だけ机に向かおう。2分クリアだけでEXP＆コインがもらえるよ。</p>
+          </div>
+          <div class="ignition-controls">
+            <select id="ignition-subject-select" class="select-field" aria-label="科目を選ぶ"></select>
+            <div class="ignition-btn-group">
+              <button type="button" id="btn-start-2min" class="btn btn-coral btn-lg">⚡ まず2分スタート</button>
+              <button type="button" id="btn-start-25min" class="btn btn-primary btn-lg">🍅 25分集中へ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Home 2-Column Workspace -->
+        <div class="grid-two-asymmetric">
+          <!-- Left Column: Daily Missions + Review Quests -->
+          <div class="stack-lg">
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">今日のデイリーミッション</h2>
+                  <p class="card-sub">毎日リセット！小さいクリアを積み上げよう</p>
+                </div>
+                <button type="button" id="home-add-mission-btn" class="btn btn-soft btn-sm">＋ ミッション追加</button>
+              </div>
+              <div id="home-mission-progress" class="progress-summary"></div>
+              <ul id="home-mission-list" class="mission-list"></ul>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">忘却曲線・復習クエスト</h2>
+                  <p class="card-sub">1日後・3日後・7日後・14日後のベストな復習タイミング</p>
+                </div>
+                <span id="review-count-badge" class="count-badge">0件</span>
+              </div>
+              <div id="home-review-list" class="review-list"></div>
+            </article>
+          </div>
+
+          <!-- Right Column: Weekly Boss + Today's Plan + Next Exam -->
+          <div class="stack-lg">
+            <article class="card" id="home-boss-card"></article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">今日の予定ブロック</h2>
+                  <p class="card-sub">1週間スケジュールから今日の分を表示</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-goto="plan">1週間を見る →</button>
+              </div>
+              <div id="home-today-plan" class="today-plan-list"></div>
+            </article>
+
+            <article class="card" id="home-exam-countdown-card"></article>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: FOCUS TIMER -->
+      <section id="view-focus" class="view-section" aria-labelledby="focus-heading">
+        <div class="view-header">
+          <div>
+            <h1 id="focus-heading" class="page-title">集中タイマー（脳科学ポモドーロ）</h1>
+            <p class="page-subtitle">25分集中＋5分休憩の黄金リズム。しんどい日は2分・10分から始めよう。</p>
+          </div>
+          <div class="timer-audio-toggle">
+            <label class="switch-label">
+              <input type="checkbox" id="timer-sound-toggle" checked />
+              <span>完了チャイム音</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="focus-layout">
+          <!-- Timer Main Panel -->
+          <div class="card card-elevated focus-main">
+            <!-- Mode Tabs -->
+            <div class="mode-pills" role="tablist" aria-label="タイマーモード">
+              <button type="button" class="mode-pill" data-mode="ignite" role="tab">⚡ 2分スタート<small>作業興奮</small></button>
+              <button type="button" class="mode-pill" data-mode="light" role="tab">🌱 10分ライト<small>＋2分休憩</small></button>
+              <button type="button" class="mode-pill active" data-mode="pomodoro" role="tab">🍅 25分標準<small>＋5分休憩</small></button>
+              <button type="button" class="mode-pill" data-mode="deep" role="tab">🔥 50分ディープ<small>＋10分休憩</small></button>
+            </div>
+
+            <!-- Subject & Topic Inputs -->
+            <div class="focus-meta-row">
+              <div class="form-group">
+                <label for="focus-subject" class="form-label">科目</label>
+                <select id="focus-subject" class="select-field"></select>
+              </div>
+              <div class="form-group">
+                <label for="focus-topic" class="form-label">取り組む内容（任意）</label>
+                <input id="focus-topic" type="text" class="input-field" placeholder="例：英単語 50語 / 数学α ワークP.24" maxlength="60" />
+              </div>
+            </div>
+
+            <!-- Circular Timer -->
+            <div class="timer-stage">
+              <div class="timer-ring-wrap">
+                <svg class="timer-ring" viewBox="0 0 240 240" aria-hidden="true">
+                  <circle class="timer-ring-bg" cx="120" cy="120" r="104" />
+                  <circle id="timer-ring-progress" class="timer-ring-fg" cx="120" cy="120" r="104" />
+                </svg>
+                <div class="timer-center">
+                  <div id="timer-phase-label" class="timer-phase-label">集中タイム</div>
+                  <div id="timer-display" class="timer-display">25:00</div>
+                  <div id="timer-reward-preview" class="timer-reward-preview">完了で +40 EXP / +25 🪙</div>
+                </div>
+              </div>
+              <div id="timer-partner-cheer" class="timer-partner-cheer"></div>
+            </div>
+
+            <!-- Timer Controls -->
+            <div class="timer-controls">
+              <button type="button" id="timer-start-btn" class="btn btn-primary btn-xl">スタート</button>
+              <button type="button" id="timer-pause-btn" class="btn btn-soft btn-xl hidden">一時停止</button>
+              <button type="button" id="timer-finish-early-btn" class="btn btn-amber btn-lg hidden">ここまでで記録</button>
+              <button type="button" id="timer-reset-btn" class="btn btn-ghost btn-lg">リセット</button>
+            </div>
+
+            <!-- Break Brain Science Tip Box -->
+            <div id="break-tip-box" class="brain-tip-box hidden"></div>
+
+            <!-- 2-Min Ignite Follow-up Banner -->
+            <div id="ignite-continue-box" class="ignite-continue-box hidden">
+              <div class="ignite-continue-text">
+                <strong>🎉 2分クリア！脳の「作業興奮」スイッチが入ったよ！</strong>
+                <p>このまま勢いで続けることも、今日はここでゴールして報酬をもらうこともできるよ。</p>
+              </div>
+              <div class="ignite-continue-actions">
+                <button type="button" id="btn-ignite-plus10" class="btn btn-primary">＋10分つづける</button>
+                <button type="button" id="btn-ignite-plus25" class="btn btn-amber">＋25分つづける</button>
+                <button type="button" id="btn-ignite-done" class="btn btn-soft">ここでクリア！</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Sidebar: Brain Science & Manual Log + Today Logs -->
+          <div class="stack-lg">
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">タイマー外の勉強を記録</h2>
+                  <p class="card-sub">塾・自習室・紙のストップウォッチの分も冒険ログに！</p>
+                </div>
+              </div>
+              <form id="manual-log-form" class="stack-sm">
+                <div class="form-row-2">
+                  <select id="manual-subject" class="select-field" aria-label="科目"></select>
+                  <div class="input-unit-wrap">
+                    <input id="manual-minutes" type="number" class="input-field" min="1" max="360" value="15" required aria-label="学習分数" />
+                    <span class="input-unit">分</span>
+                  </div>
+                </div>
+                <input id="manual-topic" type="text" class="input-field" placeholder="やった内容（例：古典の助動詞）" maxlength="60" />
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="manual-add-review" checked />
+                  <span>忘却曲線（1/3/7/14日後）の復習クエストに登録</span>
+                </label>
+                <button type="submit" class="btn btn-soft btn-full">勉強ログを記録してEXP獲得</button>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">今日の冒険ログ</h2>
+                  <p id="today-log-summary" class="card-sub">合計 0分</p>
+                </div>
+              </div>
+              <ul id="today-study-logs" class="study-log-list"></ul>
+            </article>
+
+            <article class="card brain-science-card">
+              <h2 class="card-title">🧠 脳科学でつづける4つのコツ</h2>
+              <div class="science-accordion">
+                <details open>
+                  <summary>① 2分ルール（作業興奮）</summary>
+                  <p>脳の「側坐核」は行動を始めてから活性化します。やる気を待つのではなく、2分だけ始めると自然と集中モードに入れます。</p>
+                </details>
+                <details>
+                  <summary>② 25分＋5分（ポモドーロ＆DMN）</summary>
+                  <p>25分で区切ることで集中力の低下を防ぎ、5分休憩でスマホを見ずにぼーっとすることで、脳の整理機能（DMN）が働き記憶が定着します。</p>
+                </details>
+                <details>
+                  <summary>③ 間隔反復（エビングハウス忘却曲線）</summary>
+                  <p>人は1日後に多くを忘れます。1日後・3日後・7日後・14日後に思い出す「テスト効果」を使うと、少ない時間で長期記憶に入ります。</p>
+                </details>
+                <details>
+                  <summary>④ If-Thenプランニング（実行意図）</summary>
+                  <p>「もし〇〇したら、△△をやる」と事前に決めておくと、脳の意思力を消耗せず自動操縦のように勉強を始められます。</p>
+                </details>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: WEEKLY PLAN & GOALS -->
+      <section id="view-plan" class="view-section" aria-labelledby="plan-heading">
+        <div class="view-header">
+          <div>
+            <h1 id="plan-heading" class="page-title">1週間スケジュール＆目標</h1>
+            <p class="page-subtitle">「自分で計画 → 実行 → できた！」のサイクルを育てよう。</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="btn-auto-suggest-week" class="btn btn-soft">🪄 無理ない今週案を提案</button>
+            <button type="button" id="btn-add-plan-block" class="btn btn-primary">＋ 予定を追加</button>
+          </div>
+        </div>
+
+        <!-- Goal & If-Then Row -->
+        <div class="grid-two-equal">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">🎯 自分の目標ボード</h2>
+                <p class="card-sub">大きな目標と今週の目標を見える化</p>
+              </div>
+              <button type="button" id="save-goals-btn" class="btn btn-soft btn-sm">目標を保存</button>
+            </div>
+            <div class="stack-sm">
+              <div class="form-group">
+                <label for="goal-term" class="form-label">学期・長期の目標</label>
+                <input id="goal-term" type="text" class="input-field" placeholder="例：次の定期考査で全科目平均70点以上！ / 毎日机に向かう習慣をつける" maxlength="80" />
+              </div>
+              <div class="form-group">
+                <label for="goal-week" class="form-label">今週の目標</label>
+                <input id="goal-week" type="text" class="input-field" placeholder="例：英単語を毎日10個、数学αのワークを6ページ進める" maxlength="80" />
+              </div>
+              <div class="form-group">
+                <div class="label-between">
+                  <label for="goal-weekly-minutes" class="form-label">今週の目標勉強時間（ボスのHPに連動！）</label>
+                  <strong id="goal-weekly-minutes-label" class="num-accent">3時間00分（180分）</strong>
+                </div>
+                <input id="goal-weekly-minutes" type="range" class="range-input" min="30" max="1500" step="15" value="180" />
+                <div class="range-hints">
+                  <span>30分（スモール）</span>
+                  <span>3時間</span>
+                  <span>10時間</span>
+                  <span>25時間</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">⚡ If-Then 習慣ルール</h2>
+                <p class="card-sub">「もし〇〇したら、△△をやる」で自動化しよう</p>
+              </div>
+              <button type="button" id="btn-add-ifthen" class="btn btn-soft btn-sm">＋ ルール追加</button>
+            </div>
+            <div id="ifthen-list" class="ifthen-list"></div>
+          </article>
+        </div>
+
+        <!-- Weekly Schedule Board -->
+        <article class="card week-board-card">
+          <div class="week-toolbar">
+            <div class="week-nav">
+              <button type="button" id="week-prev-btn" class="icon-btn" aria-label="前の週">◀</button>
+              <h2 id="week-range-label" class="week-range-title">今週</h2>
+              <button type="button" id="week-next-btn" class="icon-btn" aria-label="次の週">▶</button>
+              <button type="button" id="week-today-btn" class="btn btn-ghost btn-sm">今週に戻る</button>
+            </div>
+            <div id="week-summary-pill" class="week-summary-pill"></div>
+          </div>
+          <div id="week-grid" class="week-grid"></div>
+        </article>
+
+        <!-- Daily Mission Manager -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">📋 デイリーミッション設定</h2>
+              <p class="card-sub">毎日チャレンジしたいミッションを自由にカスタマイズ（毎日0時に自動リセット）</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" id="btn-mission-presets" class="btn btn-ghost btn-sm">おすすめから追加</button>
+              <button type="button" id="plan-add-mission-btn" class="btn btn-primary btn-sm">＋ 新しく作る</button>
+            </div>
+          </div>
+          <ul id="plan-mission-list" class="mission-list"></ul>
+        </article>
+      </section>
+
+      <!-- VIEW 4: EXAMS (5 REGULAR EXAMS) -->
+      <section id="view-exams" class="view-section" aria-labelledby="exams-heading">
+        <div class="view-header">
+          <div>
+            <h1 id="exams-heading" class="page-title">定期考査クエスト（年5回）</h1>
+            <p class="page-subtitle">科目ごとの目標点・結果・振り返りを記録して、年間を通じた伸びを見える化しよう。</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="btn-manage-subjects" class="btn btn-soft">📚 科目を編集</button>
+          </div>
+        </div>
+
+        <!-- 5 Exam Selector Tabs -->
+        <div id="exam-tabs" class="exam-tabs" role="tablist" aria-label="定期考査の選択"></div>
+
+        <!-- Active Exam Metadata & KPI Summary -->
+        <div class="exam-overview-grid">
+          <article class="card exam-meta-card">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="exam-name-input" class="form-label">考査名</label>
+                <input id="exam-name-input" type="text" class="input-field" maxlength="30" />
+              </div>
+              <div class="form-group">
+                <label for="exam-date-input" class="form-label">実施予定日（カウントダウン用）</label>
+                <input id="exam-date-input" type="date" class="input-field" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="exam-reflection-input" class="form-label">この考査の全体目標・振り返りメモ</label>
+              <textarea id="exam-reflection-input" class="textarea-field" rows="2" placeholder="例：2週間前から毎日ワークを1周する。ケアレスミスを減らす！"></textarea>
+            </div>
+          </article>
+
+          <article class="card exam-kpi-card" id="exam-kpi-summary"></article>
+        </div>
+
+        <!-- Subject Scores Table / Cards -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">科目別の目標・結果入力</h2>
+              <p class="card-sub">入力すると自動で保存・集計されます（目標達成でボーナスEXP！）</p>
+            </div>
+            <button type="button" id="btn-claim-exam-reward" class="btn btn-amber btn-sm hidden">🎁 記録ボーナスを受け取る</button>
+          </div>
+          <div id="exam-subjects-container" class="exam-subjects-container"></div>
+        </article>
+
+        <!-- Annual Trend & Subject Comparison Charts -->
+        <div class="grid-two-equal">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">📈 年間5回の推移グラフ</h2>
+                <p class="card-sub">目標点（点線）と実際の得点（実線）の推移</p>
+              </div>
+              <select id="exam-chart-subject-filter" class="select-field select-sm" aria-label="グラフ表示科目"></select>
+            </div>
+            <div id="exam-trend-chart" class="chart-container"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">🧭 選択中考査の科目別グラフ</h2>
+                <p class="card-sub">得意科目と伸ばしたい科目を一目でチェック</p>
+              </div>
+            </div>
+            <div id="exam-bar-chart" class="chart-container"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 5: COLLECTION & RPG -->
+      <section id="view-collection" class="view-section" aria-labelledby="collection-heading">
+        <div class="view-header">
+          <div>
+            <h1 id="collection-heading" class="page-title">相棒図鑑＆クリスタル召喚</h1>
+            <p class="page-subtitle">勉強で貯めたコインやチケットで、学びの相棒を仲間にして図鑑をコンプリートしよう！</p>
+          </div>
+          <div class="wallet-badges" id="collection-wallet"></div>
+        </div>
+
+        <!-- Gacha & Hero Stats Row -->
+        <div class="grid-two-asymmetric">
+          <article class="card card-elevated gacha-card">
+            <div class="gacha-stage">
+              <div class="gacha-orb" id="gacha-orb" aria-hidden="true">💎</div>
+              <div class="gacha-copy">
+                <span class="tag-gold">学びの結晶を召喚</span>
+                <h2>クリスタル召喚</h2>
+                <p>全24種類の相棒が仲間になる！同じ相棒が重なると「なかよし度★」が上がってパワーアップ！</p>
+                <div class="gacha-rates">
+                  <span>N 50%</span>
+                  <span>R 30%</span>
+                  <span>SR 15%</span>
+                  <span>SSR 5%</span>
+                </div>
+              </div>
+            </div>
+            <div class="gacha-actions">
+              <button type="button" id="btn-gacha-ticket" class="btn btn-amber btn-lg">🎟️ チケットで1回召喚</button>
+              <button type="button" id="btn-gacha-coin" class="btn btn-primary btn-lg">🪙 100コインで1回召喚</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">📊 直近7日間の学習グラフ</h2>
+                <p class="card-sub">小さくても積み上げが力になる</p>
+              </div>
+            </div>
+            <div id="weekly-activity-chart" class="chart-container"></div>
+            <div id="rpg-attributes" class="rpg-attributes"></div>
+          </article>
+        </div>
+
+        <!-- Companion Dex -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">📖 学びの相棒図鑑</h2>
+              <p id="dex-progress-text" class="card-sub">0 / 24 種類 発見済み</p>
+            </div>
+            <div class="filter-chips" id="dex-rarity-filters">
+              <button type="button" class="chip active" data-rarity="ALL">すべて</button>
+              <button type="button" class="chip" data-rarity="SSR">SSR</button>
+              <button type="button" class="chip" data-rarity="SR">SR</button>
+              <button type="button" class="chip" data-rarity="R">R</button>
+              <button type="button" class="chip" data-rarity="N">N</button>
+            </div>
+          </div>
+          <div id="companion-dex-grid" class="dex-grid"></div>
+        </article>
+
+        <!-- Achievements / Badges -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">🏅 冒険バッジ＆実績</h2>
+              <p id="badge-progress-text" class="card-sub">達成するとボーナス報酬がもらえるよ</p>
+            </div>
+          </div>
+          <div id="achievements-grid" class="achievements-grid"></div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+      <button type="button" class="mobile-nav-item active" data-view="home">
+        <span aria-hidden="true">🏕️</span>
+        <span>ホーム</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-view="focus">
+        <span aria-hidden="true">⏱️</span>
+        <span>タイマー</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-view="plan">
+        <span aria-hidden="true">📅</span>
+        <span>計画</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-view="exams">
+        <span aria-hidden="true">📊</span>
+        <span>考査</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-view="collection">
+        <span aria-hidden="true">✨</span>
+        <span>図鑑</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Generic Interactive Modal Container -->
+  <div id="app-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="app-modal-title">
+    <div class="modal-card modal-md" id="app-modal-card">
+      <div class="modal-header">
+        <h2 id="app-modal-title" class="modal-title"></h2>
+        <button type="button" id="app-modal-close" class="icon-btn" aria-label="閉じる">✕</button>
+      </div>
+      <div id="app-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
