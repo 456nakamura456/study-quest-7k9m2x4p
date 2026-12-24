@@ -177,42 +177,7 @@ export const DIFFICULTY_REWARDS = {
   3: { label: "★★★チャレンジ", exp: 48, coins: 38 },
 };
 
-/**
- * 24種類のコレクション相棒（すべてオリジナルSVGキャラクター）
- */
-export const COMPANIONS = [
-  // N (10)
-  { id: "c01", name: "もふみみフクロウ", rarity: "N", species: "owl", primary: "#6D8B74", secondary: "#F2E5C6", accent: "#EBAE44", affinity: "全科目", desc: "夜の静かな机のそばでそっと見守る知恵の見習い。", quotes: ["まずは2分だけでOKホー！", "机に向かえただけで大勝利だホー！", "休憩もしっかりとるホー。"] },
-  { id: "c02", name: "ポモドーロねこ", rarity: "N", species: "cat", primary: "#E07A5F", secondary: "#FDECD2", accent: "#2D6A4F", affinity: "集中", desc: "25分たつと「にゃー」と教えてくれるトマト色のねこ。", quotes: ["25分いっしょにがんばるにゃ！", "5分休憩はのび〜するにゃ。", "ちょっとずつで大丈夫にゃ！"] },
-  { id: "c03", name: "おちつきカピバラ", rarity: "N", species: "capy", primary: "#B08968", secondary: "#EDE0D4", accent: "#52796F", affinity: "習慣", desc: "どんなに焦るテスト前でもマイペースを崩さない癒やし系。", quotes: ["あせらなくていいよ〜。1問ずついこう。", "深呼吸してから始めよう〜。", "できた分だけえらいよ〜。"] },
-  { id: "c04", name: "あさかつペンギン", rarity: "N", species: "penguin", primary: "#3D5A80", secondary: "#F4F6F8", accent: "#EE9B00", affinity: "朝学習", desc: "早朝のひんやりした空気が大好きな計画派ペンギン。", quotes: ["今日も1歩ずつ前へすすもう！", "予定を1つ決めるとスッキリするよ！", "ナイスリズム！その調子！"] },
-  { id: "c05", name: "ことばインコ", rarity: "N", species: "bird", primary: "#43AA8B", secondary: "#FEF9E7", accent: "#F3722C", affinity: "英語", desc: "英単語を声に出して読むと嬉しそうにまねするインコ。", quotes: ["声に出すと覚えやすいピヨ！", "1日5語でも1年で1800語ピヨ！", "くり返しがいちばんの魔法ピヨ！"] },
-  { id: "c06", name: "けいさんコギツネ", rarity: "N", species: "fox", primary: "#D97B48", secondary: "#FFF3E0", accent: "#264653", affinity: "数学α", desc: "途中式をていねいに書くのが得意なきつねの子。", quotes: ["わからなくても1行だけ書いてみようコン！", "まちがえた問題こそ宝物だコン！", "解けるとスッキリするねコン！"] },
-  { id: "c07", name: "ノートスライム", rarity: "N", species: "slime", primary: "#56A3A6", secondary: "#E3F6F5", accent: "#F4C768", affinity: "整理", desc: "ノートをまとめるたびにぷるぷる大きくなる精霊。", quotes: ["開いただけでもえらいぷる！", "今日のひとことメモ残そうぷる！", "コツコツが最強ぷる〜！"] },
-  { id: "c08", name: "ふせんウサギ", rarity: "N", species: "rabbit", primary: "#E8A598", secondary: "#FFF5F2", accent: "#5C8068", affinity: "復習", desc: "大事なページにぴょんと飛び乗って目印になるウサギ。", quotes: ["忘れる前に思い出すのがコツぴょん！", "復習クエストを1個片づけようぴょん！", "小さなジャンプの積み重ねぴょん！"] },
-  { id: "c09", name: "ちずハリネズミ", rarity: "N", species: "hedgehog", primary: "#8D6E63", secondary: "#F5EBDD", accent: "#2E7D62", affinity: "社会", desc: "歴史と地図のつながりを調べるのが好きな旅人。", quotes: ["流れでつながると面白いよ！", "一問一答を5問だけやってみよう！", "毎日少しずつの冒険だね！"] },
-  { id: "c10", name: "しおりパンダ", rarity: "N", species: "panda", primary: "#2F3E46", secondary: "#FAF9F6", accent: "#D48B1B", affinity: "現代文", desc: "本を読むのが好きで、キーワードに線を引く達人。", quotes: ["まず見出しを読むだけでもOKだよ。", "ゆっくりペースで確実にいこう！", "今日もページをめくれたね！"] },
-
-  // R (7)
-  { id: "c11", name: "わかばドラゴン", rarity: "R", species: "dragon", primary: "#2D8A68", secondary: "#DCF5E7", accent: "#F2B138", affinity: "成長", desc: "勉強時間に応じてつばさが少しずつ育つ若き竜。", quotes: ["昨日より1分多くできたら進化だ！", "小さな火種から大きな炎になるぞ！", "今日のチャレンジ、応援してるぜ！"] },
-  { id: "c12", name: "コンパスオオカミ", rarity: "R", species: "wolf", primary: "#4A6FA5", secondary: "#E6EEF8", accent: "#F4C768", affinity: "計画", desc: "1週間のスケジュールを見通して道しるべを示す狼。", quotes: ["無理のない計画が一番強い。", "今日やる1つに集中しよう！", "迷ったらスケジュールを見てみよう。"] },
-  { id: "c13", name: "フラスコタヌキ", rarity: "R", species: "tanuki", primary: "#7F6A4F", secondary: "#F6EBD8", accent: "#3AAFA9", affinity: "理科1", desc: "「なぜ？」を実験で確かめるのが大好きな理科部員。", quotes: ["なんでだろう？と思ったら大チャンス！", "図を書いてみるとスッキリわかるよ！", "発見のワクワクを楽しもう！"] },
-  { id: "c14", name: "みやびツバメ", rarity: "R", species: "bird", primary: "#7D4E7B", secondary: "#F7EAF6", accent: "#EBAE44", affinity: "古典", desc: "古文単語をリズムよく運んでくれる風雅なツバメ。", quotes: ["古典も短いリズムで覚えると楽しいよ！", "今日も軽やかに羽ばたこう！", "3日後の復習が効いてくるよ！"] },
-  { id: "c15", name: "ギアリス", rarity: "R", species: "squirrel", primary: "#C87D32", secondary: "#FFF0D6", accent: "#2B6CB0", affinity: "数学β", desc: "ひらめきの歯車をカチッとかみ合わせる発明家リス。", quotes: ["図形や公式は手を動かすと見えてくるよ！", "1問解けたら自分をほめよう！", "ナイス集中！歯車が回ってきた！"] },
-  { id: "c16", name: "ランプ精霊ルミ", rarity: "R", species: "spirit", primary: "#E09F3E", secondary: "#FFF6DC", accent: "#1E6B52", affinity: "夜学習", desc: "夜の勉強机をあたたかく照らしてくれる小さな灯り。", quotes: ["寝る前の10分暗記は記憶に残りやすいよ！", "やりすぎず、睡眠もしっかりね！", "あたたかい気持ちで続けよう。"] },
-  { id: "c17", name: "ストリームカワウソ", rarity: "R", species: "otter", primary: "#4F8A8B", secondary: "#E4F4F4", accent: "#E07A5F", affinity: "理科2", desc: "集中モードの流れにすいすい乗るのが上手なカワウソ。", quotes: ["最初の2分を超えれば流れに乗れるよ！", "お水飲んでリフレッシュしよう！", "スイスイ進んでるね！"] },
-
-  // SR (5)
-  { id: "c18", name: "クロノグリフォン", rarity: "SR", species: "griffin", primary: "#B57311", secondary: "#FDF1D4", accent: "#1E6B52", affinity: "時間管理", desc: "25分と5分の時を司る気高き翼の守護者。", quotes: ["時間を味方につけた者が冒険を制す！", "ポモドーロの黄金律、見事だ！", "短い休憩こそ次の飛躍の翼になる。"] },
-  { id: "c19", name: "あかつきキリン", rarity: "SR", species: "deer", primary: "#2E7D62", secondary: "#E3F6EE", accent: "#EBAE44", affinity: "目標達成", desc: "遠い未来の目標まで見渡す清らかな森の賢獣。", quotes: ["遠くの目標も、今日の小さな一歩から。", "定期考査の目標、きっと届くよ！", "自分のペースを信じよう。"] },
-  { id: "c20", name: "アルケミーねこ魔導士", rarity: "SR", species: "cat", primary: "#2C5E7A", secondary: "#E7F1F8", accent: "#F2B138", affinity: "全科目", desc: "知識のかけらを黄金のひらめきに変える帽子のねこ。", quotes: ["わからなかったことがわかる瞬間、魔法みたいにゃ！", "復習は最強の錬金術だにゃ！", "コツコツ貯めた力が花開くにゃ！"] },
-  { id: "c21", name: "オーロラキツネ", rarity: "SR", species: "fox", primary: "#3A8D82", secondary: "#E7FAF7", accent: "#E07A5F", affinity: "記憶定着", desc: "忘却曲線を越えた記憶を虹色に輝かせる神秘の狐。", quotes: ["思い出すたびに記憶の橋が強くなるよ。", "テスト本番でふっと思い出せるはず！", "美しい積み上げだね！"] },
-  { id: "c22", name: "こだいフェニックス", rarity: "SR", species: "phoenix", primary: "#D95B43", secondary: "#FDEAE4", accent: "#F4C768", affinity: "リトライ", desc: "何度つまずいても何度でも立ち上がれる不死鳥。", quotes: ["昨日できなかった日があっても、今日から再開すればOK！", "失敗はレベルアップの経験値だ！", "さあ、もう一度羽ばたこう！"] },
-
-  // SSR (2)
-  { id: "c23", name: "ほしよみの古竜アストラ", rarity: "SSR", species: "dragon", primary: "#1A5344", secondary: "#FDF5DC", accent: "#F4C768", affinity: "伝説の集中", desc: "数多の学び手を見守り続けた星冠をいただく伝説の古竜。", quotes: ["よくぞここまで歩み続けた。君の努力は星のように消えない。", "小さくても毎日灯る光が、やがて世界を照らす。", "さあ、今日も新しい1ページを刻もう。"] },
-  { id: "c24", name: "えいちのユニコーン・ルクス", rarity: "SSR", species: "unicorn", primary: "#C88A1E", secondary: "#FFF9E8", accent: "#298566", affinity: "全能の導き", desc: "黄金の角で迷いを払い、学ぶ楽しさを授ける奇跡の相棒。", quotes: ["勉強は、未来の自分を自由にする翼だよ。", "一歩ずつ進む君の姿が、一番かっこいい！", "どんな科目も、君となら楽しく乗り越えられる！"] },
-];
+export { COMPANIONS } from "./companions.js";
 
 export const STARTER_IDS = ["c01", "c02", "c03"];
 
@@ -232,5 +197,8 @@ export const ACHIEVEMENTS = [
   { id: "a_streak_3", icon: "🌱", title: "3日坊主を超えた！", desc: "3日連続で学習を記録した", rewardCoins: 50, check: (s) => s.streak.best >= 3 },
   { id: "a_streak_7", icon: "🌟", title: "1週間連続達成", desc: "7日連続で学習を記録した", rewardCoins: 100, check: (s) => s.streak.best >= 7 },
   { id: "a_exam_goal", icon: "📝", title: "考査への挑戦状", desc: "定期考査で5科目以上の目標点を入力", rewardCoins: 45, check: (s) => s.exams.some((ex) => Object.values(ex.scores || {}).filter((sc) => sc.target !== "" && sc.target != null).length >= 5) },
-  { id: "a_dex_5", icon: "✨", title: "相棒コレクター", desc: "相棒図鑑を5種類以上あつめた", rewardCoins: 60, check: (s) => Object.keys(s.collection.owned || {}).length >= 5 },
+  { id: "a_dex_5", icon: "✨", title: "推し探しスタート", desc: "相棒図鑑を5種類以上あつめた", rewardCoins: 60, check: (s) => Object.keys(s.collection.owned || {}).length >= 5 },
+  { id: "a_dex_30", icon: "📖", title: "図鑑マスター見習い", desc: "相棒図鑑を30種類以上あつめた", rewardCoins: 120, check: (s) => Object.keys(s.collection.owned || {}).length >= 30 },
+  { id: "a_dex_75", icon: "💎", title: "図鑑ハーフコンプ！", desc: "相棒図鑑を75種類以上あつめた", rewardCoins: 250, check: (s) => Object.keys(s.collection.owned || {}).length >= 75 },
+  { id: "a_dex_151", icon: "🏆", title: "151体完全コンプリート！", desc: "全151体の相棒と出会った伝説のコレクター", rewardCoins: 500, check: (s) => Object.keys(s.collection.owned || {}).length >= 151 },
 ];

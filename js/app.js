@@ -47,6 +47,9 @@ let weekOffset = 0;
 let activeExamId = state.exams[0]?.id || "exam_1";
 let examChartSubjectFilter = "AVG";
 let dexRarityFilter = "ALL";
+let dexOwnedFilter = "ALL";
+let dexCategoryFilter = "ALL";
+let dexSearchQuery = "";
 let partnerQuoteIndex = 0;
 
 // Timer Runtime
@@ -1831,6 +1834,10 @@ function openSubjectManagerModal() {
 // VIEW 5: COLLECTION & RPG
 // ============================================================================
 
+function formatDexNo(no) {
+  return `No.${String(no).padStart(3, "0")}`;
+}
+
 function renderCollectionView() {
   $("#collection-wallet").innerHTML = `
     <span class="stat-pill stat-pill-gold">🪙 ${state.rpg.coins} コイン</span>
@@ -1838,8 +1845,10 @@ function renderCollectionView() {
   `;
 
   $("#btn-gacha-ticket").disabled = state.rpg.tickets < 1;
-  $("#btn-gacha-ticket").textContent = `🎟️ チケットで1回召喚（残${state.rpg.tickets}）`;
+  $("#btn-gacha-ticket").textContent = `🎟️ チケットで1回（残${state.rpg.tickets}）`;
   $("#btn-gacha-coin").disabled = state.rpg.coins < 100;
+  const tenBtn = $("#btn-gacha-ten");
+  if (tenBtn) tenBtn.disabled = state.rpg.coins < 900;
 
   // Last 7 days activity chart
   const today = toDateKey();
@@ -1872,34 +1881,59 @@ function renderCollectionView() {
     <div class="attr-pill"><div class="attr-pill-label">考査力</div><div class="attr-pill-val">${examPower}</div></div>
   `;
 
-  // Companion Dex
+  // Companion Dex (151 characters)
   const ownedMap = state.collection.owned || {};
   const ownedCount = Object.keys(ownedMap).length;
-  $("#dex-progress-text").textContent = `${ownedCount} / ${COMPANIONS.length} 種類 発見済み（収集率 ${Math.round((ownedCount / COMPANIONS.length) * 100)}%）`;
+  const pct = ((ownedCount / COMPANIONS.length) * 100).toFixed(1).replace(/\.0$/, "");
+  const q = dexSearchQuery.trim().toLowerCase();
 
-  const filtered = COMPANIONS.filter((c) => dexRarityFilter === "ALL" || c.rarity === dexRarityFilter);
+  const filtered = COMPANIONS.filter((c) => {
+    const owned = (ownedMap[c.id] || 0) > 0;
+    if (dexRarityFilter !== "ALL" && c.rarity !== dexRarityFilter) return false;
+    if (dexOwnedFilter === "OWNED" && !owned) return false;
+    if (dexOwnedFilter === "LOCKED" && owned) return false;
+    if (dexCategoryFilter !== "ALL" && c.category !== dexCategoryFilter) return false;
+    if (q) {
+      const noStr = formatDexNo(c.no).toLowerCase();
+      const plainNo = String(c.no);
+      const searchable = owned
+        ? `${noStr} ${plainNo} ${c.name} ${c.category} ${c.affinity}`.toLowerCase()
+        : `${noStr} ${plainNo} ${c.category} ${c.affinity}`.toLowerCase();
+      if (!searchable.includes(q)) return false;
+    }
+    return true;
+  });
+
+  $("#dex-progress-text").textContent = `${ownedCount} / ${COMPANIONS.length} 体 発見済み（収集率 ${pct}%・表示中 ${filtered.length}体）`;
+
   const dexEl = $("#companion-dex-grid");
-  dexEl.innerHTML = filtered
-    .map((c) => {
-      const count = ownedMap[c.id] || 0;
-      const owned = count > 0;
-      const isPartner = state.collection.partnerId === c.id;
-      return `
-        <div class="dex-card ${owned ? "owned" : "locked"} ${isPartner ? "is-partner" : ""}" data-comp-id="${esc(c.id)}">
-          ${isPartner ? `<span class="partner-ribbon">パートナー</span>` : ""}
-          <span class="rarity-tag rarity-${c.rarity}">${c.rarity}</span>
-          <div class="dex-art">${renderCompanionSVG(c)}</div>
-          <div class="dex-name">${owned ? esc(c.name) : "？？？"}</div>
-          <div class="dex-bond">${owned ? `なかよし ★${count}` : `${esc(c.affinity)}の相棒`}</div>
-        </div>`;
-    })
-    .join("");
+  if (filtered.length === 0) {
+    dexEl.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">条件に合う相棒が見つかりませんでした。フィルタをリセットしてみてね！</div>`;
+  } else {
+    dexEl.innerHTML = filtered
+      .map((c) => {
+        const count = ownedMap[c.id] || 0;
+        const owned = count > 0;
+        const isPartner = state.collection.partnerId === c.id;
+        return `
+          <div class="dex-card ${owned ? "owned" : "locked"} ${isPartner ? "is-partner" : ""}" data-comp-id="${esc(c.id)}">
+            <span class="dex-no">${formatDexNo(c.no)}</span>
+            ${isPartner ? `<span class="partner-ribbon">💖 推し</span>` : ""}
+            <span class="rarity-tag rarity-${c.rarity}">${c.rarity}</span>
+            <div class="dex-art">${renderCompanionSVG(c)}</div>
+            <div class="dex-name">${owned ? esc(c.name) : "？？？"}</div>
+            <div class="dex-bond">${owned ? `★${count}・${esc(c.category)}` : `${esc(c.category)} / ${esc(c.affinity)}`}</div>
+          </div>`;
+      })
+      .join("");
+  }
 
   $$("[data-comp-id]", dexEl).forEach((card) => {
     card.addEventListener("click", () => {
       const id = card.dataset.compId;
       if (!ownedMap[id]) {
-        showToast("まだ出会っていない相棒だよ！召喚して仲間にしよう💎");
+        const c = getCompanion(id);
+        showToast(`${formatDexNo(c.no)}（${c.rarity}・${c.category}）はまだ未発見だよ！召喚して仲間にしよう💎`);
         return;
       }
       openCompanionDetailModal(id);
@@ -1928,19 +1962,22 @@ function openCompanionDetailModal(compId) {
   const isPartner = state.collection.partnerId === compId;
 
   openModal(
-    `📖 ${c.name}`,
+    `${formatDexNo(c.no)} ${c.name}`,
     `
     <div class="gacha-reveal">
       <div class="gacha-reveal-art">${renderCompanionSVG(c)}</div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;">
         <span class="rarity-tag rarity-${c.rarity}">${c.rarity}</span>
+        <span class="tag-soft">${esc(c.category)}</span>
         <span class="tag-soft">得意：${esc(c.affinity)}</span>
-        <span class="tag-gold">なかよし度 ★${bond}</span>
+        <span class="tag-gold">なかよし ★${bond}</span>
       </div>
       <p style="font-size:0.88rem;color:var(--ink-secondary);">${esc(c.desc)}</p>
-      <div class="quote-box">「${esc(c.quotes[0])}」</div>
+      <div class="quote-box">
+        ${c.quotes.map((q) => `<div>「${esc(q)}」</div>`).join("")}
+      </div>
       <button type="button" id="set-partner-btn" class="btn btn-primary btn-full" ${isPartner ? "disabled" : ""}>
-        ${isPartner ? "現在パートナーに設定中 ✓" : "この相棒をパートナーにする"}
+        ${isPartner ? "💖 現在の推し（パートナー）に設定中" : "💖 この子を推し（パートナー）にする"}
       </button>
     </div>
     `,
@@ -1951,10 +1988,23 @@ function openCompanionDetailModal(compId) {
         persist();
         closeModal();
         renderAll();
-        showToast(`${c.name}をパートナーに設定したよ！`, "success");
+        showToast(`💖 ${c.name}を推し（パートナー）に設定したよ！`, "success");
       });
     }
   );
+}
+
+function rollCompanion(guaranteedSRPlus = false) {
+  // Rates: N 45%, R 33%, SR 16%, SSR 6% (SR+ guaranteed: SSR 25%, SR 75%)
+  const roll = Math.random() * 100;
+  let rarity;
+  if (guaranteedSRPlus) {
+    rarity = roll < 25 ? "SSR" : "SR";
+  } else {
+    rarity = roll < 6 ? "SSR" : roll < 22 ? "SR" : roll < 55 ? "R" : "N";
+  }
+  const pool = COMPANIONS.filter((c) => c.rarity === rarity);
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function summonCompanion(useTicket) {
@@ -1969,12 +2019,7 @@ function summonCompanion(useTicket) {
     state.rpg.coins -= 100;
   }
 
-  // Weighted rarity roll: N 50%, R 30%, SR 15%, SSR 5%
-  const roll = Math.random() * 100;
-  const rarity = roll < 5 ? "SSR" : roll < 20 ? "SR" : roll < 50 ? "R" : "N";
-  const pool = COMPANIONS.filter((c) => c.rarity === rarity);
-  const chosen = pool[Math.floor(Math.random() * pool.length)];
-
+  const chosen = rollCompanion(false);
   const isNew = !state.collection.owned[chosen.id];
   state.collection.owned[chosen.id] = (state.collection.owned[chosen.id] || 0) + 1;
   if (!isNew) {
@@ -1984,20 +2029,24 @@ function summonCompanion(useTicket) {
   const newlyUnlocked = checkAchievements();
   persist();
   renderAll();
-  playChime(rarity === "SSR" || rarity === "SR" ? "levelup" : "complete");
+  playChime(chosen.rarity === "SSR" || chosen.rarity === "SR" ? "levelup" : "complete");
 
   openModal(
     "✨ クリスタル召喚の結果！",
     `
     <div class="gacha-reveal">
-      <span class="rarity-tag rarity-${chosen.rarity}" style="font-size:0.85rem;padding:4px 14px;">${chosen.rarity}</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="tag-soft">${formatDexNo(chosen.no)}</span>
+        <span class="rarity-tag rarity-${chosen.rarity}" style="font-size:0.85rem;padding:4px 14px;">${chosen.rarity}</span>
+        <span class="tag-soft">${esc(chosen.category)}</span>
+      </div>
       <div class="gacha-reveal-art">${renderCompanionSVG(chosen)}</div>
-      <h3 style="font-size:1.35rem;">${esc(chosen.name)}</h3>
-      <span class="tag-gold">${isNew ? "🆕 NEW！図鑑に登録されたよ！" : `★ なかよし度アップ！（★${state.collection.owned[chosen.id]} / +25 🪙還元）`}</span>
+      <h3 style="font-size:1.3rem;">${esc(chosen.name)}</h3>
+      <span class="tag-gold">${isNew ? "🆕 NEW！151図鑑に登録されたよ！" : `★ なかよし度アップ！（★${state.collection.owned[chosen.id]} / +25 🪙還元）`}</span>
       <p style="font-size:0.86rem;color:var(--ink-secondary);">${esc(chosen.desc)}</p>
       <div class="quote-box">「${esc(chosen.quotes[0])}」</div>
       <div style="display:flex;gap:8px;width:100%;">
-        <button type="button" id="summon-make-partner" class="btn btn-soft" style="flex:1;">パートナーにする</button>
+        <button type="button" id="summon-make-partner" class="btn btn-soft" style="flex:1;">💖 推しにする</button>
         <button type="button" id="summon-close" class="btn btn-primary" style="flex:1;">OK！</button>
       </div>
     </div>
@@ -2008,9 +2057,78 @@ function summonCompanion(useTicket) {
         persist();
         closeModal();
         renderAll();
-        showToast(`${chosen.name}をパートナーにしたよ！`, "success");
+        showToast(`💖 ${chosen.name}を推し（パートナー）にしたよ！`, "success");
       });
       $("#summon-close", body).addEventListener("click", closeModal);
+    }
+  );
+
+  newlyUnlocked.forEach((a) => showToast(`🏅 実績解除「${a.title}」 +${a.rewardCoins} 🪙`, "gold"));
+}
+
+function summonTenCompanions() {
+  if (state.rpg.coins < 900) {
+    showToast("コインが足りません（10連は900コイン必要）");
+    return;
+  }
+  state.rpg.coins -= 900;
+
+  const results = [];
+  let refundCoins = 0;
+  let newCount = 0;
+
+  for (let i = 0; i < 10; i += 1) {
+    const chosen = rollCompanion(i === 9); // 10体目はSR以上確定！
+    const isNew = !state.collection.owned[chosen.id];
+    state.collection.owned[chosen.id] = (state.collection.owned[chosen.id] || 0) + 1;
+    if (isNew) {
+      newCount += 1;
+    } else {
+      refundCoins += 25;
+    }
+    results.push({ comp: chosen, isNew });
+  }
+  state.rpg.coins += refundCoins;
+
+  const hasSSR = results.some((r) => r.comp.rarity === "SSR");
+  const newlyUnlocked = checkAchievements();
+  persist();
+  renderAll();
+  playChime("levelup");
+
+  const gridHtml = results
+    .map(
+      ({ comp, isNew }) => `
+      <button type="button" class="ten-pull-card ${comp.rarity === "SSR" ? "is-ssr" : ""}" data-ten-pick="${esc(comp.id)}">
+        <div class="ten-pull-top">
+          <span class="rarity-tag rarity-${comp.rarity}">${comp.rarity}</span>
+          ${isNew ? `<span class="new-dot">NEW</span>` : ""}
+        </div>
+        <div class="ten-pull-art">${renderCompanionSVG(comp)}</div>
+        <div class="ten-pull-name">${esc(comp.name)}</div>
+        <div class="ten-pull-no">${formatDexNo(comp.no)}</div>
+      </button>`
+    )
+    .join("");
+
+  openModal(
+    hasSSR ? "🌟 10連召喚！SSR出現！！" : "✨ 10連召喚の結果！",
+    `
+    <div class="stack-md">
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <span class="tag-gold">🆕 NEW ${newCount}体</span>
+        ${refundCoins > 0 ? `<span class="tag-soft">重複還元 +${refundCoins} 🪙</span>` : ""}
+      </div>
+      <p style="font-size:0.78rem;color:var(--ink-muted);text-align:center;">キャラをタップすると詳細を見たり、すぐ推しに設定できるよ！</p>
+      <div class="ten-pull-grid">${gridHtml}</div>
+      <button type="button" id="ten-close-btn" class="btn btn-primary btn-full">やったね！閉じる</button>
+    </div>
+    `,
+    (body) => {
+      $$("[data-ten-pick]", body).forEach((btn) => {
+        btn.addEventListener("click", () => openCompanionDetailModal(btn.dataset.tenPick));
+      });
+      $("#ten-close-btn", body).addEventListener("click", closeModal);
     }
   );
 
@@ -2395,12 +2513,28 @@ function bindGlobalEvents() {
   // Collection & Gacha controls
   $("#btn-gacha-ticket").addEventListener("click", () => summonCompanion(true));
   $("#btn-gacha-coin").addEventListener("click", () => summonCompanion(false));
+  $("#btn-gacha-ten")?.addEventListener("click", summonTenCompanions);
   $$("#dex-rarity-filters .chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       dexRarityFilter = chip.dataset.rarity;
       $$("#dex-rarity-filters .chip").forEach((c) => c.classList.toggle("active", c === chip));
       renderCollectionView();
     });
+  });
+  $$("#dex-owned-filters .chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      dexOwnedFilter = chip.dataset.owned;
+      $$("#dex-owned-filters .chip").forEach((c) => c.classList.toggle("active", c === chip));
+      renderCollectionView();
+    });
+  });
+  $("#dex-category-filter")?.addEventListener("change", (e) => {
+    dexCategoryFilter = e.target.value;
+    renderCollectionView();
+  });
+  $("#dex-search-input")?.addEventListener("input", (e) => {
+    dexSearchQuery = e.target.value;
+    renderCollectionView();
   });
 }
 

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <!-- Optional Class Passcode Gate -->
@@ -560,20 +560,21 @@
             <div class="gacha-stage">
               <div class="gacha-orb" id="gacha-orb" aria-hidden="true">💎</div>
               <div class="gacha-copy">
-                <span class="tag-gold">学びの結晶を召喚</span>
+                <span class="tag-gold">全151体の推しを召喚</span>
                 <h2>クリスタル召喚</h2>
-                <p>全24種類の相棒が仲間になる！同じ相棒が重なると「なかよし度★」が上がってパワーアップ！</p>
+                <p>学園・カフェ・サイバー・和風・伝説など<strong>全151体</strong>が登場！10連召喚なら<strong>SR以上1体確定</strong>＆1回分おトク！</p>
                 <div class="gacha-rates">
-                  <span>N 50%</span>
-                  <span>R 30%</span>
-                  <span>SR 15%</span>
-                  <span>SSR 5%</span>
+                  <span>N 45%</span>
+                  <span>R 33%</span>
+                  <span>SR 16%</span>
+                  <span>SSR 6%</span>
                 </div>
               </div>
             </div>
             <div class="gacha-actions">
               <button type="button" id="btn-gacha-ticket" class="btn btn-amber btn-lg">🎟️ チケットで1回召喚</button>
-              <button type="button" id="btn-gacha-coin" class="btn btn-primary btn-lg">🪙 100コインで1回召喚</button>
+              <button type="button" id="btn-gacha-coin" class="btn btn-primary btn-lg">🪙 100コインで1回</button>
+              <button type="button" id="btn-gacha-ten" class="btn btn-coral btn-lg">✨ 900コインで10連</button>
             </div>
           </article>
 
@@ -593,8 +594,8 @@
         <article class="card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">📖 学びの相棒図鑑</h2>
-              <p id="dex-progress-text" class="card-sub">0 / 24 種類 発見済み</p>
+              <h2 class="card-title">📖 推し相棒図鑑（全151体）</h2>
+              <p id="dex-progress-text" class="card-sub">0 / 151 種類 発見済み</p>
             </div>
             <div class="filter-chips" id="dex-rarity-filters">
               <button type="button" class="chip active" data-rarity="ALL">すべて</button>
@@ -603,6 +604,26 @@
               <button type="button" class="chip" data-rarity="R">R</button>
               <button type="button" class="chip" data-rarity="N">N</button>
             </div>
+          </div>
+          <div class="dex-toolbar">
+            <div class="filter-chips" id="dex-owned-filters">
+              <button type="button" class="chip active" data-owned="ALL">ぜんぶ</button>
+              <button type="button" class="chip" data-owned="OWNED">仲間のみ</button>
+              <button type="button" class="chip" data-owned="LOCKED">未発見</button>
+            </div>
+            <select id="dex-category-filter" class="select-field select-sm" aria-label="テーマで絞り込み">
+              <option value="ALL">すべてのテーマ</option>
+              <option value="ゆるかわ">🧸 ゆるかわ</option>
+              <option value="学園">🏫 学園・部活</option>
+              <option value="カフェ">☕ カフェ・スイーツ</option>
+              <option value="サイバー">🎧 サイバー・推し活</option>
+              <option value="和風">⛩️ 和風・あやかし</option>
+              <option value="クール">⚔️ クール・ファンタジー</option>
+              <option value="科目">📚 科目マスター</option>
+              <option value="エモ">🌙 エモ</option>
+              <option value="伝説">👑 伝説・幻（SSR）</option>
+            </select>
+            <input id="dex-search-input" type="search" class="input-field dex-search" placeholder="キャラ名・No.で検索…" aria-label="図鑑を検索" />
           </div>
           <div id="companion-dex-grid" class="dex-grid"></div>
         </article>

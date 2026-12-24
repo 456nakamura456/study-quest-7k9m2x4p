@@ -2006,24 +2006,49 @@ button {
   border-color: var(--emerald-600);
 }
 
+.dex-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.dex-search {
+  flex: 1;
+  min-width: 150px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+}
+
 .dex-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 11px;
 }
 
 .dex-card {
   background: var(--surface-subtle);
   border: 1px solid var(--border-soft);
   border-radius: 16px;
-  padding: 13px 11px;
+  padding: 26px 10px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 6px;
+  gap: 5px;
   transition: transform 0.16s ease, box-shadow 0.16s ease;
   position: relative;
+}
+
+.dex-no {
+  position: absolute;
+  top: 8px;
+  left: 9px;
+  font-family: var(--font-num);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-muted);
 }
 
 .dex-card.owned {
@@ -2042,7 +2067,7 @@ button {
 }
 
 .dex-card.locked {
-  opacity: 0.56;
+  opacity: 0.62;
 }
 
 .dex-art {
@@ -2077,27 +2102,95 @@ button {
 
 .dex-name {
   font-weight: 700;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   line-height: 1.25;
 }
 
 .dex-bond {
-  font-family: var(--font-num);
-  font-size: 0.72rem;
+  font-family: var(--font-num), var(--font-body);
+  font-size: 0.71rem;
   color: var(--gold-600);
   font-weight: 700;
 }
 
 .partner-ribbon {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  font-size: 0.66rem;
+  top: 7px;
+  right: 7px;
+  font-size: 0.64rem;
   font-weight: 700;
-  background: var(--emerald-600);
+  background: var(--coral-500);
   color: #FFFFFF;
   padding: 2px 7px;
   border-radius: var(--radius-pill);
+}
+
+/* 10-Pull Gacha Result Grid */
+.ten-pull-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.ten-pull-card {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.ten-pull-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--emerald-500);
+}
+
+.ten-pull-card.is-ssr {
+  background: var(--surface-tint-gold);
+  border-color: #E5B95C;
+}
+
+.ten-pull-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.new-dot {
+  font-family: var(--font-num);
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: var(--coral-500);
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+}
+
+.ten-pull-art svg {
+  width: 56px;
+  height: 56px;
+}
+
+.ten-pull-name {
+  font-weight: 700;
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.ten-pull-no {
+  font-family: var(--font-num);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
 }
 
 .achievements-grid {
