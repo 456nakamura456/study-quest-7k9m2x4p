@@ -96,7 +96,7 @@ export function createDefaultState() {
     rpg: {
       totalExp: 0,
       coins: 100, // 最初の1回ガチャを楽しめるプレゼントコイン
-      tickets: 1, // 初回召喚チケット1枚
+      tickets: 2, // 初回召喚チケット2枚（序盤から推しに出会いやすく）
       freezeTickets: 2, // おやすみチケット（ストリーク保護）
       bossRewardsClaimed: {}, // { weekStartKey: true }
     },

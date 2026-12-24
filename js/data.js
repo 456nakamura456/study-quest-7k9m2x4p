@@ -178,27 +178,6 @@ export const DIFFICULTY_REWARDS = {
 };
 
 export { COMPANIONS } from "./companions.js";
+export { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } from "./achievements.js";
 
 export const STARTER_IDS = ["c01", "c02", "c03"];
-
-export const ACHIEVEMENTS = [
-  { id: "a_first_ignite", icon: "⚡", title: "はじめの一歩", desc: "はじめて勉強セッションを完了した", rewardCoins: 30, check: (s) => s.studyLogs.length >= 1 },
-  { id: "a_2min_hero", icon: "🚀", title: "作業興奮マスター", desc: "2分スタートモードで勉強を始めた", rewardCoins: 25, check: (s) => s.studyLogs.some((l) => l.mode === "ignite") },
-  { id: "a_pomo_1", icon: "🍅", title: "ポモドーロ入門", desc: "25分標準モードを1回完了した", rewardCoins: 35, check: (s) => s.studyLogs.some((l) => l.mode === "pomodoro") },
-  { id: "a_pomo_5", icon: "🔥", title: "集中の達人", desc: "勉強セッションを累計5回完了した", rewardCoins: 50, check: (s) => s.studyLogs.length >= 5 },
-  { id: "a_time_60", icon: "⏱️", title: "累計1時間突破", desc: "合計勉強時間が60分に到達", rewardCoins: 40, check: (s) => s.stats.totalMinutes >= 60 },
-  { id: "a_time_300", icon: "🏔️", title: "累計5時間突破", desc: "合計勉強時間が300分に到達", rewardCoins: 80, check: (s) => s.stats.totalMinutes >= 300 },
-  { id: "a_time_1000", icon: "👑", title: "学びの鉄人", desc: "合計勉強時間が1000分に到達", rewardCoins: 150, check: (s) => s.stats.totalMinutes >= 1000 },
-  { id: "a_mission_1", icon: "✅", title: "初ミッション達成", desc: "デイリーミッションを初めてクリア", rewardCoins: 25, check: (s) => s.stats.missionsCompleted >= 1 },
-  { id: "a_mission_10", icon: "🎯", title: "ミッションハンター", desc: "デイリーミッションを累計10回クリア", rewardCoins: 60, check: (s) => s.stats.missionsCompleted >= 10 },
-  { id: "a_plan_3", icon: "📅", title: "自分の設計図", desc: "1週間スケジュールに予定を3つ以上作成", rewardCoins: 30, check: (s) => s.weeklyPlans.length >= 3 },
-  { id: "a_ifthen_1", icon: "🧠", title: "習慣ハッカー", desc: "If-Thenルールを1つ以上設定した", rewardCoins: 25, check: (s) => s.ifThenRules.length >= 1 },
-  { id: "a_review_1", icon: "🔁", title: "忘却曲線の攻略者", desc: "復習クエストを1回クリアした", rewardCoins: 35, check: (s) => s.stats.reviewsCompleted >= 1 },
-  { id: "a_streak_3", icon: "🌱", title: "3日坊主を超えた！", desc: "3日連続で学習を記録した", rewardCoins: 50, check: (s) => s.streak.best >= 3 },
-  { id: "a_streak_7", icon: "🌟", title: "1週間連続達成", desc: "7日連続で学習を記録した", rewardCoins: 100, check: (s) => s.streak.best >= 7 },
-  { id: "a_exam_goal", icon: "📝", title: "考査への挑戦状", desc: "定期考査で5科目以上の目標点を入力", rewardCoins: 45, check: (s) => s.exams.some((ex) => Object.values(ex.scores || {}).filter((sc) => sc.target !== "" && sc.target != null).length >= 5) },
-  { id: "a_dex_5", icon: "✨", title: "推し探しスタート", desc: "相棒図鑑を5種類以上あつめた", rewardCoins: 60, check: (s) => Object.keys(s.collection.owned || {}).length >= 5 },
-  { id: "a_dex_30", icon: "📖", title: "図鑑マスター見習い", desc: "相棒図鑑を30種類以上あつめた", rewardCoins: 120, check: (s) => Object.keys(s.collection.owned || {}).length >= 30 },
-  { id: "a_dex_75", icon: "💎", title: "図鑑ハーフコンプ！", desc: "相棒図鑑を75種類以上あつめた", rewardCoins: 250, check: (s) => Object.keys(s.collection.owned || {}).length >= 75 },
-  { id: "a_dex_151", icon: "🏆", title: "151体完全コンプリート！", desc: "全151体の相棒と出会った伝説のコレクター", rewardCoins: 500, check: (s) => Object.keys(s.collection.owned || {}).length >= 151 },
-];

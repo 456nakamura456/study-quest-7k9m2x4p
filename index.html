@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@500;600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <!-- Optional Class Passcode Gate -->
@@ -562,7 +562,7 @@
               <div class="gacha-copy">
                 <span class="tag-gold">全151体の推しを召喚</span>
                 <h2>クリスタル召喚</h2>
-                <p>学園・カフェ・サイバー・和風・伝説など<strong>全151体</strong>が登場！10連召喚なら<strong>SR以上1体確定</strong>＆1回分おトク！</p>
+                <p>学園・カフェ・サイバー・和風・伝説など<strong>全151体</strong>！<strong>未発見キャラ優先出現</strong>＆10連は<strong>SR以上1体確定</strong>（重複時は+35🪙還元）！</p>
                 <div class="gacha-rates">
                   <span>N 45%</span>
                   <span>R 33%</span>
@@ -632,9 +632,18 @@
         <article class="card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">🏅 冒険バッジ＆実績</h2>
-              <p id="badge-progress-text" class="card-sub">達成するとボーナス報酬がもらえるよ</p>
+              <h2 class="card-title">🏅 冒険バッジ＆実績（全68種）</h2>
+              <p id="badge-progress-text" class="card-sub">3ヶ月の冒険でたっぷり集めよう！達成でコイン＆召喚券ゲット</p>
             </div>
+            <div class="filter-chips" id="badge-status-filters">
+              <button type="button" class="chip active" data-bstatus="ALL">ぜんぶ</button>
+              <button type="button" class="chip" data-bstatus="TODO">未達成</button>
+              <button type="button" class="chip" data-bstatus="DONE">達成済</button>
+            </div>
+          </div>
+          <div id="badge-progress-bar" class="progress-summary"></div>
+          <div class="dex-toolbar">
+            <select id="badge-category-filter" class="select-field select-sm" aria-label="実績カテゴリ"></select>
           </div>
           <div id="achievements-grid" class="achievements-grid"></div>
         </article>

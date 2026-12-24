@@ -16,6 +16,7 @@ import {
   COMPANIONS,
   STARTER_IDS,
   ACHIEVEMENTS,
+  ACHIEVEMENT_CATEGORIES,
 } from "./data.js";
 import { renderCompanionSVG, renderBossSVG } from "./art.js";
 import { renderExamTrendChart, renderExamBarChart, renderWeeklyActivityChart } from "./charts.js";
@@ -50,6 +51,8 @@ let dexRarityFilter = "ALL";
 let dexOwnedFilter = "ALL";
 let dexCategoryFilter = "ALL";
 let dexSearchQuery = "";
+let badgeStatusFilter = "ALL";
+let badgeCategoryFilter = "ALL";
 let partnerQuoteIndex = 0;
 
 // Timer Runtime
@@ -210,9 +213,7 @@ function grantRewards({ exp = 0, coins = 0, tickets = 0, reason = "", recordStre
     if (tickets) parts.push(`+${tickets} 🎟️`);
     showToast(`${reason}（${parts.join(" / ")}）`, "success");
   }
-  newlyUnlocked.forEach((ach) => {
-    showToast(`🏅 実績解除「${ach.title}」 +${ach.rewardCoins} 🪙`, "gold");
-  });
+  notifyAchievements(newlyUnlocked);
 
   if (leveledUp) {
     playChime("levelup");
@@ -241,12 +242,22 @@ function grantRewards({ exp = 0, coins = 0, tickets = 0, reason = "", recordStre
   }
 }
 
+function notifyAchievements(list) {
+  list.forEach((ach) => {
+    const tStr = ach.rewardTickets ? ` / +${ach.rewardTickets} 🎟️` : "";
+    showToast(`🏅 実績解除「${ach.title}」 +${ach.rewardCoins} 🪙${tStr}`, "gold");
+  });
+}
+
 function checkAchievements() {
   const newlyUnlocked = [];
   ACHIEVEMENTS.forEach((ach) => {
     if (!state.achievementsUnlocked.includes(ach.id) && ach.check(state)) {
       state.achievementsUnlocked.push(ach.id);
-      state.rpg.coins += ach.rewardCoins;
+      state.rpg.coins += ach.rewardCoins || 0;
+      if (ach.rewardTickets) {
+        state.rpg.tickets += ach.rewardTickets;
+      }
       newlyUnlocked.push(ach);
     }
   });
@@ -1940,20 +1951,52 @@ function renderCollectionView() {
     });
   });
 
-  // Achievements
-  const unlockedCount = state.achievementsUnlocked.length;
-  $("#badge-progress-text").textContent = `${unlockedCount} / ${ACHIEVEMENTS.length} 個 達成済み`;
-  $("#achievements-grid").innerHTML = ACHIEVEMENTS.map((a) => {
-    const unlocked = state.achievementsUnlocked.includes(a.id);
-    return `
-      <div class="badge-card ${unlocked ? "unlocked" : ""}">
-        <div class="badge-icon" aria-hidden="true">${a.icon}</div>
-        <div>
-          <div class="badge-title">${esc(a.title)} ${unlocked ? "✓" : ""}</div>
-          <div class="badge-desc">${esc(a.desc)}（+${a.rewardCoins}🪙）</div>
-        </div>
-      </div>`;
-  }).join("");
+  // Achievements (68 badges with progress bar & filters)
+  const unlockedSet = new Set(state.achievementsUnlocked);
+  const unlockedCount = ACHIEVEMENTS.filter((a) => unlockedSet.has(a.id)).length;
+  const badgePct = Math.round((unlockedCount / ACHIEVEMENTS.length) * 100);
+
+  const catSelect = $("#badge-category-filter");
+  if (catSelect && catSelect.options.length === 0) {
+    catSelect.innerHTML = ACHIEVEMENT_CATEGORIES.map(
+      (cat) => `<option value="${esc(cat.id)}">${esc(cat.label)}</option>`
+    ).join("");
+  }
+  if (catSelect) catSelect.value = badgeCategoryFilter;
+
+  const filteredBadges = ACHIEVEMENTS.filter((a) => {
+    const unlocked = unlockedSet.has(a.id);
+    if (badgeStatusFilter === "DONE" && !unlocked) return false;
+    if (badgeStatusFilter === "TODO" && unlocked) return false;
+    if (badgeCategoryFilter !== "ALL" && a.cat !== badgeCategoryFilter) return false;
+    return true;
+  });
+
+  $("#badge-progress-text").textContent = `${unlockedCount} / ${ACHIEVEMENTS.length} 個 達成済み（${badgePct}%・表示中 ${filteredBadges.length}個）`;
+  const progBar = $("#badge-progress-bar");
+  if (progBar) {
+    progBar.innerHTML = `<div class="bar-track"><div class="bar-fill bar-fill-gold" style="width:${badgePct}%"></div></div>`;
+  }
+
+  const achGrid = $("#achievements-grid");
+  if (filteredBadges.length === 0) {
+    achGrid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">この条件のバッジはありません。</div>`;
+  } else {
+    achGrid.innerHTML = filteredBadges
+      .map((a) => {
+        const unlocked = unlockedSet.has(a.id);
+        const ticketBadge = a.rewardTickets ? ` / +${a.rewardTickets}🎟️` : "";
+        return `
+          <div class="badge-card ${unlocked ? "unlocked" : ""}">
+            <div class="badge-icon" aria-hidden="true">${a.icon}</div>
+            <div>
+              <div class="badge-title">${esc(a.title)} ${unlocked ? "✓" : ""}</div>
+              <div class="badge-desc">${esc(a.desc)}（+${a.rewardCoins}🪙${ticketBadge}）</div>
+            </div>
+          </div>`;
+      })
+      .join("");
+  }
 }
 
 function openCompanionDetailModal(compId) {
@@ -1995,6 +2038,7 @@ function openCompanionDetailModal(compId) {
 }
 
 function rollCompanion(guaranteedSRPlus = false) {
+  // 3ヶ月（90日）で151体の大半〜コンプが狙える確率＆未発見優遇バランス
   // Rates: N 45%, R 33%, SR 16%, SSR 6% (SR+ guaranteed: SSR 25%, SR 75%)
   const roll = Math.random() * 100;
   let rarity;
@@ -2004,7 +2048,12 @@ function rollCompanion(guaranteedSRPlus = false) {
     rarity = roll < 6 ? "SSR" : roll < 22 ? "SR" : roll < 55 ? "R" : "N";
   }
   const pool = COMPANIONS.filter((c) => c.rarity === rarity);
-  return pool[Math.floor(Math.random() * pool.length)];
+  const ownedMap = state.collection.owned || {};
+  const unownedInRarity = pool.filter((c) => !ownedMap[c.id]);
+
+  // 75%の確率で同レアリティ内の未発見キャラを優先出現（終盤のダブり地獄を防止）
+  const pickPool = unownedInRarity.length > 0 && Math.random() < 0.75 ? unownedInRarity : pool;
+  return pickPool[Math.floor(Math.random() * pickPool.length)];
 }
 
 function summonCompanion(useTicket) {
@@ -2023,7 +2072,7 @@ function summonCompanion(useTicket) {
   const isNew = !state.collection.owned[chosen.id];
   state.collection.owned[chosen.id] = (state.collection.owned[chosen.id] || 0) + 1;
   if (!isNew) {
-    state.rpg.coins += 25; // 重複還元ボーナス
+    state.rpg.coins += 35; // 重複還元ボーナス（35%還元）
   }
 
   const newlyUnlocked = checkAchievements();
@@ -2042,7 +2091,7 @@ function summonCompanion(useTicket) {
       </div>
       <div class="gacha-reveal-art">${renderCompanionSVG(chosen)}</div>
       <h3 style="font-size:1.3rem;">${esc(chosen.name)}</h3>
-      <span class="tag-gold">${isNew ? "🆕 NEW！151図鑑に登録されたよ！" : `★ なかよし度アップ！（★${state.collection.owned[chosen.id]} / +25 🪙還元）`}</span>
+      <span class="tag-gold">${isNew ? "🆕 NEW！151図鑑に登録されたよ！" : `★ なかよし度アップ！（★${state.collection.owned[chosen.id]} / +35 🪙還元）`}</span>
       <p style="font-size:0.86rem;color:var(--ink-secondary);">${esc(chosen.desc)}</p>
       <div class="quote-box">「${esc(chosen.quotes[0])}」</div>
       <div style="display:flex;gap:8px;width:100%;">
@@ -2063,7 +2112,7 @@ function summonCompanion(useTicket) {
     }
   );
 
-  newlyUnlocked.forEach((a) => showToast(`🏅 実績解除「${a.title}」 +${a.rewardCoins} 🪙`, "gold"));
+  notifyAchievements(newlyUnlocked);
 }
 
 function summonTenCompanions() {
@@ -2084,7 +2133,7 @@ function summonTenCompanions() {
     if (isNew) {
       newCount += 1;
     } else {
-      refundCoins += 25;
+      refundCoins += 35;
     }
     results.push({ comp: chosen, isNew });
   }
@@ -2132,7 +2181,7 @@ function summonTenCompanions() {
     }
   );
 
-  newlyUnlocked.forEach((a) => showToast(`🏅 実績解除「${a.title}」 +${a.rewardCoins} 🪙`, "gold"));
+  notifyAchievements(newlyUnlocked);
 }
 
 // ============================================================================
@@ -2534,6 +2583,17 @@ function bindGlobalEvents() {
   });
   $("#dex-search-input")?.addEventListener("input", (e) => {
     dexSearchQuery = e.target.value;
+    renderCollectionView();
+  });
+  $$("#badge-status-filters .chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      badgeStatusFilter = chip.dataset.bstatus;
+      $$("#badge-status-filters .chip").forEach((c) => c.classList.toggle("active", c === chip));
+      renderCollectionView();
+    });
+  });
+  $("#badge-category-filter")?.addEventListener("change", (e) => {
+    badgeCategoryFilter = e.target.value;
     renderCollectionView();
   });
 }
